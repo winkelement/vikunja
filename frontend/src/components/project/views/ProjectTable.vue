@@ -268,6 +268,7 @@
 												{{ t.title }}
 											</RouterLink>
 										</TaskGlanceTooltip>
+										<ParentTaskLink :task="t" />
 									</td>
 									<td v-if="activeColumns.priority">
 										<PriorityLabel
@@ -356,6 +357,7 @@ import User from '@/components/misc/User.vue'
 import PriorityLabel from '@/components/tasks/partials/PriorityLabel.vue'
 import Labels from '@/components/tasks/partials/Labels.vue'
 import TaskGlanceTooltip from '@/components/tasks/partials/TaskGlanceTooltip.vue'
+import ParentTaskLink from '@/components/tasks/partials/ParentTaskLink.vue'
 import DateTableCell from '@/components/tasks/partials/DateTableCell.vue'
 import CommentCount from '@/components/tasks/partials/CommentCount.vue'
 import FancyCheckbox from '@/components/input/FancyCheckbox.vue'

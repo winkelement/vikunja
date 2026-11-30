@@ -52,23 +52,34 @@ async function setupFilterWithSubtask(apiContext: APIRequestContext, userToken: 
 }
 
 test.describe('Saved filter subtasks', () => {
-	test('shows a non-matching subtask nested only, not as its own top level row', async ({authenticatedPage: page, apiContext, userToken}) => {
+	test('does not show a subtask that does not match the filter', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {parent, subtask, filterProjectId} = await setupFilterWithSubtask(apiContext, userToken, 5, 1)
 
 		await page.goto(`/projects/${filterProjectId}`)
 
 		await expect(page.locator('.tasks .task-link').filter({hasText: parent.title})).toHaveCount(1)
-		await expect(page.locator('.subtask-nested .task-link').filter({hasText: subtask.title})).toBeVisible()
-		await expect(page.locator('.tasks .task-link').filter({hasText: subtask.title})).toHaveCount(1)
+		await expect(page.locator('.tasks .task-link').filter({hasText: subtask.title})).toHaveCount(0)
 	})
 
 	// #2494: the matching subtask is the only result, its parent must not hide it
-	test('shows a matching subtask when its parent does not match the filter', async ({authenticatedPage: page, apiContext, userToken}) => {
+	test('shows a matching subtask with its parent when the parent does not match the filter', async ({authenticatedPage: page, apiContext, userToken}) => {
 		const {parent, subtask, filterProjectId} = await setupFilterWithSubtask(apiContext, userToken, 1, 5)
 
 		await page.goto(`/projects/${filterProjectId}`)
 
 		await expect(page.locator('.tasks .task-link').filter({hasText: subtask.title})).toHaveCount(1)
 		await expect(page.locator('.tasks .task-link').filter({hasText: parent.title})).toHaveCount(0)
+		await expect(page.locator('.tasks .parent-task-link')).toHaveText(new RegExp(parent.title))
+	})
+
+	test('nests a matching subtask under its matching parent without a parent prefix', async ({authenticatedPage: page, apiContext, userToken}) => {
+		const {parent, subtask, filterProjectId} = await setupFilterWithSubtask(apiContext, userToken, 5, 5)
+
+		await page.goto(`/projects/${filterProjectId}`)
+
+		await expect(page.locator('.tasks .task-link').filter({hasText: parent.title})).toHaveCount(1)
+		await expect(page.locator('.subtask-nested .task-link').filter({hasText: subtask.title})).toBeVisible()
+		await expect(page.locator('.tasks .task-link').filter({hasText: subtask.title})).toHaveCount(1)
+		await expect(page.locator('.tasks .parent-task-link')).toHaveCount(0)
 	})
 })

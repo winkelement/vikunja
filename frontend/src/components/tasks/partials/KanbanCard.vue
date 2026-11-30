@@ -67,7 +67,12 @@
 					{{ task.title }}
 				</RouterLink>
 			</h3>
-			
+
+			<ParentTaskLink
+				:task="task"
+				class="parent-task"
+			/>
+
 			<span
 				v-if="projectTitle"
 				class="project-title"
@@ -150,6 +155,7 @@ import Done from '@/components/misc/Done.vue'
 import Labels from '@/components/tasks/partials/Labels.vue'
 import ChecklistSummary from './ChecklistSummary.vue'
 import CommentCount from './CommentCount.vue'
+import ParentTaskLink from './ParentTaskLink.vue'
 
 import {getHexColor, getTaskIdentifier} from '@/helpers/task'
 import {getDisplayName} from '@/helpers/user'
@@ -455,6 +461,13 @@ $task-background: var(--white);
 		display: flex;
 	}
 
+	.parent-task {
+		display: flex;
+		font-size: .8rem;
+		margin-inline-start: 0;
+		margin-block-end: .25rem;
+	}
+
 	&.is-moving {
 		opacity: .5;
 	}
@@ -473,7 +486,7 @@ $task-background: var(--white);
 		}
 
 		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title, .updated {
+		.task-id, .project-title, .updated, .parent-task {
 			color: inherit;
 		}
 
@@ -499,7 +512,7 @@ $task-background: var(--white);
 		}
 
 		// beat component-level color: var(--grey-500) so secondary text tracks the guaranteed main text color
-		.task-id, .project-title, .updated {
+		.task-id, .project-title, .updated, .parent-task {
 			color: inherit;
 		}
 

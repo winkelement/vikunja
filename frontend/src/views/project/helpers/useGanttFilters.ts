@@ -10,6 +10,7 @@ import {useRouteFilters, type UseRouteFiltersReturn} from '@/composables/useRout
 import {useGanttTaskList, type UseGanttTaskListReturn} from './useGanttTaskList'
 import {useIncludeSubprojects} from '@/composables/useIncludeSubprojects'
 import {buildStoredQuery} from '@/composables/useTaskList'
+import {isSavedFilterProject} from '@/client/queries/projects'
 
 import type {TaskFilterParams} from '@/client/queries/tasks'
 import type {ProjectView} from '@/client/generated'
@@ -117,7 +118,8 @@ function ganttFiltersToApiParams(filters: GanttFilters, includeSubprojects: bool
 			'(start_date <= "' + dateFrom + '" && end_date >= "' + dateTo + '")' +
 			')',
 		filter_include_nulls: filters.showTasksWithoutDates,
-		expand: ['subtasks'],
+		// Saved filters list only the matching tasks; expanding would drag in non-matching descendants.
+		expand: isSavedFilterProject({id: filters.projectId}) ? [] : ['subtasks'],
 	}
 }
 

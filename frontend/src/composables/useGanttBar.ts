@@ -9,6 +9,7 @@ export interface GanttBarModel {
 	meta?: {
 		label?: string
 		projectTitle?: string
+		parentTitle?: string
 		color?: string
 		hasActualDates?: boolean
 		dateType?: GanttBarDateType

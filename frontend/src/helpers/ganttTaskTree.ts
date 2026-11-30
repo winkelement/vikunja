@@ -114,6 +114,25 @@ export function buildGanttTaskTree(tasks: Map<number, TaskResponse>): GanttTaskT
 	return result
 }
 
+/**
+ * Root rows whose parent is not part of the chart lose their nesting, so they
+ * carry the parent's title instead to stay distinguishable.
+ */
+export function getUnloadedParentTitle(node: GanttTaskTreeNode, tasks: Map<number, TaskResponse>): string | undefined {
+	if (node.indentLevel > 0) {
+		return undefined
+	}
+
+	const parents = node.task.related_tasks.parenttask ?? []
+	if (parents.length === 0 || parents.some(p => tasks.has(p.id))) {
+		return undefined
+	}
+
+	return parents.length > 1
+		? `${parents[0].title} +${parents.length - 1}`
+		: parents[0].title
+}
+
 interface DateRange {
 	minStart: Date | null
 	maxEnd: Date | null

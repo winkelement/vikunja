@@ -170,6 +170,10 @@
 				aria-hidden="true"
 			>
 				{{ bar.meta?.label || bar.id }}<tspan
+					v-if="bar.meta?.parentTitle"
+					class="gantt-bar-parent"
+					dx="6"
+				>‹ {{ bar.meta.parentTitle }}</tspan><tspan
 					v-if="bar.meta?.projectTitle"
 					class="gantt-bar-project"
 					dx="6"
@@ -505,6 +509,7 @@ function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEv
 	user-select: none;
 }
 
+.gantt-bar-parent,
 .gantt-bar-project {
 	font-size: .9em;
 	opacity: .75;

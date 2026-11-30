@@ -67,6 +67,11 @@
 							{{ task.title }}
 						</RouterLink>
 					</TaskGlanceTooltip>
+
+					<ParentTaskLink
+						v-if="!isNested"
+						:task="task"
+					/>
 				</span>
 
 				<Labels
@@ -228,6 +233,7 @@ import DeferTask from '@/components/tasks/partials/DeferTask.vue'
 import OverdueIndicator from '@/components/tasks/partials/OverdueIndicator.vue'
 import ChecklistSummary from '@/components/tasks/partials/ChecklistSummary.vue'
 import CommentCount from '@/components/tasks/partials/CommentCount.vue'
+import ParentTaskLink from '@/components/tasks/partials/ParentTaskLink.vue'
 
 import ProgressBar from '@/components/misc/ProgressBar.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -287,6 +293,8 @@ const subtaskTree = {
 	depth: parentTree ? parentTree.depth + 1 : 0,
 }
 provide(subtaskTreeKey, subtaskTree)
+// Nested rows already sit under their parent, so repeating it as a prefix is noise.
+const isNested = subtaskTree.depth > 0
 
 // Claimed once at setup, which runs in depth-first render order, so re-renders keep the first occurrence expanded.
 function claimSubtaskExpansion(taskId: number | undefined): boolean {

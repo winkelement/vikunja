@@ -64,11 +64,14 @@ const ariaMin = computed(() => props.timelineStart.valueOf())
 const ariaMax = computed(() => props.timelineEnd.valueOf())
 const ariaNow = computed(() => props.model.start.valueOf())
 const ariaValueText = computed(() => `${props.model.start.toLocaleString()} – ${props.model.end.toLocaleString()}`)
-const ariaLabel = computed(() =>
-	props.model.meta?.label
-		? t('project.gantt.taskAriaLabel', { task: props.model.meta.label })
-		: t('project.gantt.taskAriaLabelById', { id: props.model.id }),
-)
+const ariaLabel = computed(() => {
+	if (!props.model.meta?.label) {
+		return t('project.gantt.taskAriaLabelById', { id: props.model.id })
+	}
+	return props.model.meta.parentTitle
+		? t('project.gantt.taskAriaLabelWithParent', { task: props.model.meta.label, parent: props.model.meta.parentTitle })
+		: t('project.gantt.taskAriaLabel', { task: props.model.meta.label })
+})
 const dataState = computed(() =>
 	[
 		dragging.value && 'dragging',

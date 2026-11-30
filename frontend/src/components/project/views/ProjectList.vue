@@ -166,7 +166,8 @@ const {
 	() => projectId.value,
 	() => props.viewId,
 	{position: 'asc'},
-	() => projectId.value === -1
+	// Pseudo projects list only the matching tasks; nesting would drag in non-matching descendants.
+	() => projectId.value === -1 || isSavedFilterProject({id: projectId.value})
 		? ['comment_count', 'is_unread']
 		: ['subtasks', 'comment_count', 'is_unread'],
 	() => props.view,

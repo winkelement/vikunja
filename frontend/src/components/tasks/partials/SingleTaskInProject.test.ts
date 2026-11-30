@@ -152,6 +152,23 @@ describe('SingleTaskInProject', () => {
 			expect(renderedTaskIds(mountTree(tasks))).toEqual([1, 2, 4, 5, 3, 6])
 		})
 
+		it('shows the parent prefix only on rows that are not nested under their parent', () => {
+			const parent = task(1, [2])
+			const child = {...task(2), related_tasks: {parenttask: [{id: 1, title: 'Task 1'}]}} as ITask
+
+			const nested = mountTree([parent, child])
+			expect(nested.findAll('.parent-task-link')).toHaveLength(0)
+
+			const standalone = mount(SingleTaskInProject, {
+				props: {theTask: child},
+				global: globalOptions(),
+			})
+			expect(standalone.get('.parent-task-link').text()).toContain('Task 1')
+			const title = standalone.getComponent({name: 'TaskGlanceTooltip'}).element
+			const prefix = standalone.get('.parent-task-link').element
+			expect(title.compareDocumentPosition(prefix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+		})
+
 		it('stops nesting subtasks after five levels', () => {
 			const tasks = Array.from({length: 10}, (_, i) => task(i + 1, i < 9 ? [i + 2] : []))
 

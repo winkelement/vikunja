@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {buildGanttTaskTree} from './ganttTaskTree'
+import {buildGanttTaskTree, getUnloadedParentTitle} from './ganttTaskTree'
 import type {Task as ITask} from '@/client/generated'
 import {normalizeTask, type TaskResponse} from '@/client/queries/tasks'
 
@@ -199,5 +199,31 @@ describe('buildGanttTaskTree', () => {
 		expect(result).toHaveLength(3)
 		expect(result[0].derivedStartDate?.toISOString()).toContain('2026-03-05')
 		expect(result[0].derivedEndDate?.toISOString()).toContain('2026-03-20')
+	})
+})
+
+describe('getUnloadedParentTitle', () => {
+	function titlesFor(tasks: TaskResponse[]) {
+		const map = new Map(tasks.map(t => [t.id, t]))
+		return Object.fromEntries(buildGanttTaskTree(map).map(node => [node.task.id, getUnloadedParentTitle(node, map)]))
+	}
+
+	it('names the parent of a subtask whose parent is not in the chart', () => {
+		const child = makeTask(2, {related_tasks: {parenttask: [makeTask(1, {title: 'Update Integrationskurse'})]}})
+
+		expect(titlesFor([child])).toEqual({2: 'Update Integrationskurse'})
+	})
+
+	it('omits the parent for subtasks nested under it', () => {
+		const parent = makeTask(1, {related_tasks: {subtask: [makeTask(2)]}})
+		const child = makeTask(2, {related_tasks: {parenttask: [makeTask(1)]}})
+
+		expect(titlesFor([parent, child])).toEqual({1: undefined, 2: undefined})
+	})
+
+	it('counts additional parents', () => {
+		const child = makeTask(3, {related_tasks: {parenttask: [makeTask(1, {title: 'First'}), makeTask(2)]}})
+
+		expect(titlesFor([child])).toEqual({3: 'First +1'})
 	})
 })

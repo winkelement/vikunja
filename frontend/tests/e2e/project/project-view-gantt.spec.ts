@@ -1,5 +1,5 @@
 import {test, expect} from '../../support/fixtures'
-import type {Page} from '@playwright/test'
+import type {APIRequestContext, Page} from '@playwright/test'
 import dayjs from 'dayjs'
 import {TaskFactory} from '../../factories/task'
 import {ProjectFactory} from '../../factories/project'
@@ -49,6 +49,62 @@ test.describe('Project View Gantt', () => {
 
 			await expect(page).toHaveURL(/include_subprojects=true/)
 			await expect(checkbox.locator('input[type="checkbox"]')).toBeChecked()
+		})
+	})
+
+	test.describe('Parent tasks', () => {
+		const now = new Date()
+		const dates = {
+			start_date: now.toISOString(),
+			end_date: new Date(new Date(now).setDate(now.getDate() + 4)).toISOString(),
+		}
+
+		async function createParentWithSubtask(apiContext: APIRequestContext, userToken: string, parent: Record<string, unknown>, subtask: Record<string, unknown>) {
+			await ProjectFactory.create(1, {id: 1, title: 'Project'})
+			await ProjectViewFactory.create(1, {id: 2, project_id: 1, view_kind: 1})
+			const parentTask = (await TaskFactory.create(1, {id: 10, title: 'Update Integrationskurse', project_id: 1, ...parent}))[0]
+			const subtaskTask = (await TaskFactory.create(1, {id: 11, title: 'Update FA', project_id: 1, ...subtask}, false))[0]
+			await apiContext.put(`tasks/${parentTask.id}/relations`, {
+				headers: {'Authorization': `Bearer ${userToken}`},
+				data: {other_task_id: subtaskTask.id, relation_kind: 'subtask'},
+			})
+			return {parentTask, subtaskTask}
+		}
+
+		test('Names the parent of a subtask whose parent is not in the chart', async ({authenticatedPage: page, apiContext, userToken}) => {
+			const {parentTask, subtaskTask} = await createParentWithSubtask(apiContext, userToken, {start_date: null, end_date: null}, dates)
+
+			await page.goto('/projects/1/2')
+
+			const label = page.locator('.gantt-bar-text').filter({hasText: subtaskTask.title})
+			await expect(label.locator('.gantt-bar-parent')).toHaveText(`‹ ${parentTask.title}`)
+		})
+
+		test('Does not name the parent when the subtask is nested under it', async ({authenticatedPage: page, apiContext, userToken}) => {
+			const {subtaskTask} = await createParentWithSubtask(apiContext, userToken, dates, dates)
+
+			await page.goto('/projects/1/2')
+
+			await expect(page.locator('.gantt-bar-text').filter({hasText: subtaskTask.title})).toBeVisible()
+			await expect(page.locator('.gantt-bar-parent')).toHaveCount(0)
+		})
+
+		test('Only shows matching tasks in a saved filter', async ({authenticatedPage: page, apiContext, userToken}) => {
+			const {parentTask, subtaskTask} = await createParentWithSubtask(apiContext, userToken, {...dates, priority: 5}, {...dates, priority: 1})
+			const headers = {'Authorization': `Bearer ${userToken}`}
+
+			const filter = await (await apiContext.put('filters', {
+				headers,
+				data: {title: 'Priority filter', filters: {filter: 'priority = 5', filter_include_nulls: false, s: ''}},
+			})).json()
+			const filterProjectId = filter.id * -1 - 1
+			const views = await (await apiContext.get(`projects/${filterProjectId}/views`, {headers})).json()
+			const ganttView = views.find((v: {view_kind: string | number}) => v.view_kind === 'gantt' || v.view_kind === 1)
+
+			await page.goto(`/projects/${filterProjectId}/${ganttView.id}`)
+
+			await expect(page.locator('.gantt-bar-text').filter({hasText: parentTask.title})).toBeVisible()
+			await expect(page.locator('.gantt-bar-text').filter({hasText: subtaskTask.title})).toHaveCount(0)
 		})
 	})
 

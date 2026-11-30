@@ -96,7 +96,7 @@ import dayjs from 'dayjs'
 import {useDayjsLanguageSync} from '@/i18n/useDayjsLanguageSync'
 
 import {getHexColor} from '@/helpers/task'
-import {buildGanttTaskTree, type GanttTaskTreeNode} from '@/helpers/ganttTaskTree'
+import {buildGanttTaskTree, getUnloadedParentTitle, type GanttTaskTreeNode} from '@/helpers/ganttTaskTree'
 import {buildRelationArrows, type GanttBarPosition, type GanttArrow} from '@/helpers/ganttRelationArrows'
 
 import type {Task as ITask} from '@/client/generated'
@@ -313,6 +313,7 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		meta: {
 			label: t.title,
 			projectTitle: getTaskProjectTitle(t),
+			parentTitle: getUnloadedParentTitle(node, tasks.value),
 			task: t,
 			color: taskColor,
 			hasActualDates: Boolean(
